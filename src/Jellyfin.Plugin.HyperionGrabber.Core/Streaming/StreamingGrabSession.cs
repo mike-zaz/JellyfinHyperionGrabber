@@ -579,12 +579,12 @@ internal sealed partial class StreamingGrabSession : IGrabSession
     /// <summary>Publishes what the session is doing; cheap enough for every tick (no allocations).</summary>
     private void PublishPhase()
     {
-        var phase = _releasedForPause ? GrabSessionPhase.PausedReleased
-            : _decodingStopped ? GrabSessionPhase.WaitingForHyperion
-            : _disconnectedSince is not null ? GrabSessionPhase.Reconnecting
-            : _appliedState.IsPaused ? GrabSessionPhase.Paused
-            : _connection is not null ? GrabSessionPhase.Streaming
-            : GrabSessionPhase.Starting;
+        var phase = _releasedForPause ? GrabSessionPhase.PausedReleased :
+                    _decodingStopped ? GrabSessionPhase.WaitingForHyperion :
+                    _disconnectedSince is not null ? GrabSessionPhase.Reconnecting :
+                    _appliedState.IsPaused ? GrabSessionPhase.Paused :
+                    _connection is not null ? GrabSessionPhase.Streaming :
+                    GrabSessionPhase.Starting;
         Volatile.Write(ref _phase, (int)phase);
     }
 

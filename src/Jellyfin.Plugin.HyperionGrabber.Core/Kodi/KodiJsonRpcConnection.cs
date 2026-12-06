@@ -258,8 +258,8 @@ internal sealed class KodiJsonRpcConnection : IAsyncDisposable
                 var error = root.TryGetProperty("error", out var details)
                     && details.ValueKind == JsonValueKind.Object
                     && details.TryGetProperty("message", out var text)
-                    ? text.ToString()
-                    : "no result";
+                        ? text.ToString()
+                        : "no result";
                 answer.TrySetException(new KodiErrorException($"Kodi answered with an error: {error}"));
             }
         }

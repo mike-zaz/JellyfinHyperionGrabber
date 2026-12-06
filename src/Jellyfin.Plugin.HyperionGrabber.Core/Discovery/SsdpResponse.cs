@@ -35,7 +35,9 @@ internal sealed class SsdpResponse
     /// <summary>Gets the FlatBuffers port from its headers (HyperHDR, older Hyperion.ng), if any.</summary>
     public int? FlatBuffersPort
         => int.TryParse(Header("HYPERHDR-FBS-PORT") ?? Header("HYPERION-FBS-PORT"), NumberStyles.None, CultureInfo.InvariantCulture, out var port)
-            && port is >= 1 and <= 65535 ? port : null;
+            && port is >= 1 and <= 65535
+                ? port
+                : null;
 
     /// <summary>Parses a datagram; anything but a successful search answer gives <see langword="null"/>.</summary>
     /// <param name="datagram">The received bytes.</param>

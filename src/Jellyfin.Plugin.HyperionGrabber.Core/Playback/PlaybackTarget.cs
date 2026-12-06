@@ -57,9 +57,9 @@ public sealed class PlaybackTarget
         IEnumerable<KeyValuePair<string, TimeSpan>>? latencyOffsets = null)
     {
         ArgumentNullException.ThrowIfNull(deviceIds);
-        var displayName = !string.IsNullOrWhiteSpace(name) ? name.Trim()
-            : hyperion is not null ? string.Create(CultureInfo.InvariantCulture, $"{hyperion.Host}:{hyperion.Port}")
-            : "Hyperion";
+        var displayName = !string.IsNullOrWhiteSpace(name) ? name.Trim() :
+                          hyperion is not null ? string.Create(CultureInfo.InvariantCulture, $"{hyperion.Host}:{hyperion.Port}") :
+                          "Hyperion";
         var ids = deviceIds.Where(id => !string.IsNullOrWhiteSpace(id)).Select(id => id!).ToFrozenSet(StringComparer.Ordinal);
         var offsets = new Dictionary<string, TimeSpan>(StringComparer.Ordinal);
         foreach (var (id, offset) in latencyOffsets ?? [])

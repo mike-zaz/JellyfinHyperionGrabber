@@ -81,6 +81,32 @@ public sealed record FfmpegFrameSourceOptions
     public int FrameLength => OutputWidth * OutputHeight * 3;
 
     /// <summary>
+    /// Creates options for decoding <paramref name="input"/> with the server's FFmpeg settings.
+    /// </summary>
+    /// <param name="settings">FFmpeg path and hardware acceleration of the server.</param>
+    /// <param name="input">The video to decode.</param>
+    /// <param name="startPosition">Media position of the first frame.</param>
+    /// <returns>Options with defaults for size, rate and buffers.</returns>
+    public static FfmpegFrameSourceOptions Create(FfmpegSettings settings, VideoInput input, TimeSpan startPosition)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(input);
+        var acceleration = settings.GetAcceleration(input.Codec);
+        return new FfmpegFrameSourceOptions
+        {
+            FfmpegPath = settings.FfmpegPath,
+            InputPath = input.Path,
+            SourceWidth = input.Width,
+            SourceHeight = input.Height,
+            StartPosition = startPosition,
+            HardwareAcceleration = acceleration,
+            HardwareDevice = acceleration == HardwareAcceleration.None ? null : settings.HardwareDevice,
+            DynamicRange = input.DynamicRange,
+            ToneMapper = settings.GetToneMapper(input.DynamicRange),
+        };
+    }
+
+    /// <summary>
     /// Returns human-readable problems with these options; empty when they are valid.
     /// </summary>
     /// <returns>Validation errors.</returns>
@@ -147,31 +173,5 @@ public sealed record FfmpegFrameSourceOptions
         }
 
         return errors;
-    }
-
-    /// <summary>
-    /// Creates options for decoding <paramref name="input"/> with the server's FFmpeg settings.
-    /// </summary>
-    /// <param name="settings">FFmpeg path and hardware acceleration of the server.</param>
-    /// <param name="input">The video to decode.</param>
-    /// <param name="startPosition">Media position of the first frame.</param>
-    /// <returns>Options with defaults for size, rate and buffers.</returns>
-    public static FfmpegFrameSourceOptions Create(FfmpegSettings settings, VideoInput input, TimeSpan startPosition)
-    {
-        ArgumentNullException.ThrowIfNull(settings);
-        ArgumentNullException.ThrowIfNull(input);
-        var acceleration = settings.GetAcceleration(input.Codec);
-        return new FfmpegFrameSourceOptions
-        {
-            FfmpegPath = settings.FfmpegPath,
-            InputPath = input.Path,
-            SourceWidth = input.Width,
-            SourceHeight = input.Height,
-            StartPosition = startPosition,
-            HardwareAcceleration = acceleration,
-            HardwareDevice = acceleration == HardwareAcceleration.None ? null : settings.HardwareDevice,
-            DynamicRange = input.DynamicRange,
-            ToneMapper = settings.GetToneMapper(input.DynamicRange),
-        };
     }
 }
