@@ -216,6 +216,47 @@ public class PositionTrackerTests
     }
 
     [Fact]
+    public void LateWholeSecondReport_WhileTheClockIsRead_DoesNotMoveTheEstimate()
+    {
+        // Jellyfin for Kodi sends int(getTime()) and the report reaches the server later; Kodi's clock is read every
+        // 2 s to the millisecond. Here Kodi was at 100.9 s when the add-on read 100 s, and at 102.4 s when the report
+        // arrived 1.5 s later: taking it would pull the lights back 1.9 s and restart decoding until the next reading.
+        var tracker = new PositionTracker(Start(0, at: 0));
+        tracker.Apply(Clock(100.9, at: 100));
+
+        var moved = tracker.Apply(Report(100, at: 101.5));
+
+        AssertNear(0, moved);
+        AssertNear(102.4, tracker.Estimate(At(101.5)));
+    }
+
+    [Fact]
+    public void PauseAndResumeReports_WhileTheClockIsRead_StillStopAndStartTheEstimate()
+    {
+        var tracker = new PositionTracker(Start(0, at: 0));
+        tracker.Apply(Clock(100.9, at: 100));
+
+        tracker.Apply(Report(101, at: 101, paused: true)); // Before Kodi's own reading of the pause.
+        AssertNear(101.9, tracker.Estimate(At(150)));
+        tracker.Apply(Clock(101.9, at: 199, speed: 0)); // Read every 2 s while paused.
+        tracker.Apply(Report(101, at: 200)); // Resumed.
+
+        AssertNear(111.9, tracker.Estimate(At(210)));
+    }
+
+    [Fact]
+    public void Reports_LongAfterTheLastClockReading_MoveTheEstimateAgain()
+    {
+        // Kodi's clock is gone (remote control turned off, network): the reports take over.
+        var tracker = new PositionTracker(Start(0, at: 0));
+        tracker.Apply(Clock(100.9, at: 100));
+
+        tracker.Apply(Report(150, at: 110)); // A seek.
+
+        AssertNear(150.5, tracker.Estimate(At(110)));
+    }
+
+    [Fact]
     public void ClockReading_WhilePaused_StopsTheEstimate()
     {
         var tracker = new PositionTracker(Start(0, at: 0));
@@ -404,10 +445,10 @@ public class PositionTrackerTests
         var tracker = new PositionTracker(Start(0, at: 0));
         tracker.Apply(Clock(10, at: 10, speed: 2));
 
-        tracker.Apply(Start(0, at: 30));
+        tracker.Apply(Start(0, at: 12)); // Also right after a clock reading.
 
         Assert.Equal(1, tracker.Rate);
-        AssertNear(10, tracker.Estimate(At(40)));
+        AssertNear(10, tracker.Estimate(At(22)));
     }
 
     private static ClockReading Clock(double position, double at, double speed = 1)
