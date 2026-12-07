@@ -1,6 +1,6 @@
 # 0011: Read the playback position from Kodi over JSON-RPC
 
-**Status:** Accepted (2026-10-11)
+**Status:** Accepted (2026-10-11); amended 2026-12-06 (see [Amendment](#amendment-2026-12-06-the-clock-stays-in-charge))
 
 ## Context
 
@@ -70,3 +70,29 @@ runs on its own task:
   errors, lost connection, refused connect) and the clock (readings, notification-driven reading, polling, other
   item, no player, unreachable, reconnect, dispose) run against a fake Kodi on loopback with fake time. Session tests
   with a fake clock cover agreement, disagreement, seeks and disposal.
+
+## Amendment (2026-12-06): the clock stays in charge
+
+**Context.** After a pause the lights could be seconds off until playback was restarted. Two parts of the design let
+Jellyfin's coarse reports take over from Kodi's clock:
+
+- Jellyfin for Kodi sends `int(getTime())` on pause, resume and seek, and the report reaches the server later. A report
+  that contradicted the clock's narrow range replaced it, pulled the lights back (by more than a second if it took that
+  long, which also restarts decoding) and only the next reading put them right again.
+- A lost connection waited the full 30 s before reconnecting, so a network blip or Kodi's server restarting left the
+  lights on whole-second reports for that long.
+
+**Decision.**
+
+- Within 5 s of a clock reading (`PositionTracker.ClockPrecedence`), a report only tells whether playback paused or
+  resumed; its position is not used. Kodi announces pause, resume and seek, and the clock reads right after each. If
+  readings stop, reports move the position again after 5 s.
+- A connection that worked for at least 30 s and is then lost is retried at once. One lost sooner waits 30 s as
+  before, so a Kodi that keeps dropping connections is not asked again and again.
+
+**Consequences.** With the clock working, Jellyfin's reports no longer move the lights or restart decoding. A seek
+reported by Jellyfin within 5 s of the last reading is missed if Kodi's own reading of it fails and the clock cannot
+reconnect; the next report (about every 4 minutes) catches up, as without the clock. Tests:
+`PositionTrackerTests.LateWholeSecondReport_WhileTheClockIsRead_DoesNotMoveTheEstimate` and the two next to it,
+`KodiClockTests.ConnectionLostAfterWorkingAWhile_ReconnectsAtOnce` and
+`ConnectionLostRightAfterConnecting_ReconnectsAfterTheRetryInterval`.

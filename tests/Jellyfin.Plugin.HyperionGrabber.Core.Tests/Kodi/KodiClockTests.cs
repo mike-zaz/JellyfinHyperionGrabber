@@ -144,8 +144,28 @@ public sealed class KodiClockTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task ConnectionLost_ReconnectsAfterTheRetryInterval()
+    public async Task ConnectionLostAfterWorkingAWhile_ReconnectsAtOnce()
     {
+        // A network blip or Kodi's server restarting must not leave the lights on Jellyfin's coarse reports for 30 s.
+        var clock = Start();
+        await TestHelpers.WaitUntilAsync(() => clock.Latest is not null && clock.Waits >= 1);
+        for (var waits = 1; waits * KodiClock.PollInterval < KodiClock.RetryInterval; waits++)
+        {
+            _time.Advance(KodiClock.PollInterval);
+            await TestHelpers.WaitUntilAsync(() => clock.Waits > waits);
+        }
+
+        _server.DropConnections();
+        _time.Advance(KodiClock.PollInterval); // The next reading finds the connection closed.
+
+        await TestHelpers.WaitUntilAsync(() => _server.ConnectionCount == 2 && clock.Latest is not null);
+        Assert.Equal(0, clock.Retries);
+    }
+
+    [Fact]
+    public async Task ConnectionLostRightAfterConnecting_ReconnectsAfterTheRetryInterval()
+    {
+        // A Kodi that keeps dropping new connections is not asked again and again.
         var clock = Start();
         await TestHelpers.WaitUntilAsync(() => clock.Latest is not null && clock.Waits >= 1);
         _server.DropConnections();

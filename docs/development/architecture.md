@@ -120,7 +120,8 @@ How a session behaves:
   a whole-second report (Jellyfin for Kodi truncates) covers the following second, a precise one ±100 ms (while
   playing up to 250 ms more, because web clients report the position of their last update); reports that agree narrow
   the range, one that contradicts it replaces it. While playing the range moves on with time and widens by 0.1 % for clock
-  differences; the estimate is its middle ([ADR 0009](adr/0009-position-tracking.md)).
+  differences; the estimate is its middle ([ADR 0009](adr/0009-position-tracking.md)). Kodi's clock readings are
+  precise reports; within 5 s of one, reports only pause and resume the estimate ([ADR 0011](adr/0011-kodi-clock.md)).
 - **Timing offset:** the configured light timing offset is added to the estimated position, so frames are decoded
   and sent earlier (or later); seek detection compares the reports without it.
 - **Keep-alive:** without a new frame for 500 ms (pause, end of video, slow decoder) the last frame is resent, so

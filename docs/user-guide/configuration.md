@@ -77,7 +77,8 @@ exact timing the plugin reads the position from Kodi itself over Kodi's remote c
 The plugin only reads where the video is; it never controls Kodi. Kodi's remote control interface has no password,
 so with this setting on, any device on your network can control Kodi; that is how Kodi works. The **Timing** line of
 the [status](#status) shows whether Kodi's clock is used. Without the setting, or when Kodi cannot be reached (a
-firewall, or Jellyfin seeing a proxy instead of the Kodi device), the plugin uses Jellyfin's reports as before.
+firewall, or Jellyfin seeing a proxy instead of the Kodi device), the plugin uses Jellyfin's reports as before. If the
+connection to Kodi drops during playback, the plugin connects again right away.
 
 ### Playback speed
 

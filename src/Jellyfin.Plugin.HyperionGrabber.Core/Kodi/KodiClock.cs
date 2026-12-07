@@ -18,8 +18,9 @@ namespace Jellyfin.Plugin.HyperionGrabber.Core.Kodi;
 /// <para>Kodi reports the position to the millisecond; Jellyfin for Kodi only reports whole seconds and rarely. Each
 /// reading is time-stamped at the middle of its round trip, with half the round trip as its uncertainty.</para>
 /// <para>When Kodi cannot be reached (remote control off, firewall) the clock gives no readings, says why in
-/// <see cref="Description"/> and tries again every <see cref="RetryInterval"/>. When the file Kodi plays carries a
-/// different Jellyfin item id, the clock stops: that Kodi plays something else.</para>
+/// <see cref="Description"/> and tries again every <see cref="RetryInterval"/>. A connection that worked for at least
+/// that long and is then lost (a network blip, Kodi's server restarting) is retried at once. When the file Kodi plays
+/// carries a different Jellyfin item id, the clock stops: that Kodi plays something else.</para>
 /// <para>It only reads (<c>Player.GetActivePlayers</c>, <c>Player.GetItem</c>, <c>Player.GetProperties</c>).</para>
 /// </remarks>
 internal sealed partial class KodiClock : IPlaybackClock
@@ -151,14 +152,14 @@ internal sealed partial class KodiClock : IPlaybackClock
         {
             while (!token.IsCancellationRequested)
             {
-                var connected = false;
+                DateTimeOffset? connectedAt = null;
                 try
                 {
                     var connection = await KodiJsonRpcConnection.ConnectAsync(
                         _options.Host, _options.Port, ConnectTimeout, OnNotification, _timeProvider, token).ConfigureAwait(false);
                     await using (connection.ConfigureAwait(false))
                     {
-                        connected = true;
+                        connectedAt = _timeProvider.GetUtcNow();
                         Log.Connected(_logger, _options.Endpoint);
                         if (!await FollowAsync(connection, token).ConfigureAwait(false))
                         {
@@ -166,11 +167,17 @@ internal sealed partial class KodiClock : IPlaybackClock
                         }
                     }
                 }
-                catch (KodiException ex) when (connected)
+                catch (KodiException ex) when (connectedAt is not null)
                 {
                     Volatile.Write(ref _latest, null);
                     SetDescription($"Lost the connection to Kodi at {_options.Endpoint}; reconnecting.");
                     Log.Lost(_logger, _options.Endpoint, ex.Message);
+                    if (_timeProvider.GetUtcNow() - connectedAt.Value >= RetryInterval)
+                    {
+                        // It worked a moment ago: connect again at once. A connection that keeps failing soon after
+                        // connecting waits, so a misbehaving Kodi is not asked again and again.
+                        continue;
+                    }
                 }
                 catch (KodiException ex)
                 {

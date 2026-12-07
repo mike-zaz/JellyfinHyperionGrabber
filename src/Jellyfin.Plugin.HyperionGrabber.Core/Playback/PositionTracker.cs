@@ -18,6 +18,10 @@ namespace Jellyfin.Plugin.HyperionGrabber.Core.Playback;
 /// Each gets ± <see cref="ReportTolerance"/> for the time the report took to arrive.</description></item>
 /// <item><description>A report that agrees with the range narrows it; one that contradicts it (a seek, or the clocks
 /// drifted apart) replaces it.</description></item>
+/// <item><description>A reading of the player's own clock is a precise report. Within <see cref="ClockPrecedence"/> of
+/// one, a report's position is not used, only whether it pauses or resumes: Kodi's whole-second position arrives late
+/// and would pull the estimate back until the next reading, and the clock itself is read again on pause, resume and
+/// seek.</description></item>
 /// <item><description>While playing, the range moves with time and widens by <see cref="DriftRate"/> of the elapsed
 /// time on each side, because the client's and the server's clocks do not run at exactly the same speed.</description></item>
 /// <item><description>It moves at the playback speed (<see cref="Rate"/>). Jellyfin does not report a speed, and Kodi's
@@ -77,6 +81,10 @@ internal sealed class PositionTracker
     /// from them; Kodi's clock is read every 2 s.</summary>
     internal static readonly TimeSpan ClockRateWindow = TimeSpan.FromSeconds(3);
 
+    /// <summary>How long after a reading of the player's clock reports do not move the position (Kodi's clock is read
+    /// every 2 s; a few readings may fail before the clock gives up).</summary>
+    internal static readonly TimeSpan ClockPrecedence = TimeSpan.FromSeconds(5);
+
     // The real position at _at lies between _earliest and _latest.
     private TimeSpan _earliest;
     private TimeSpan _latest;
@@ -88,6 +96,7 @@ internal sealed class PositionTracker
     private double _tempo = 1; // The speed the clock's readings measured while the player says it plays normally.
     private bool _scanning; // The player's clock shows fast forward or rewind: hold the position.
     private bool _rateFromClock; // Once the clock is read, its readings measure the speed, no longer the reports.
+    private DateTimeOffset? _clockReadAt; // The latest reading of the player's clock.
     private RatePoint? _rateAnchor;
     private double? _rateCandidate;
 
@@ -133,10 +142,13 @@ internal sealed class PositionTracker
         if (report.IsStart)
         {
             (_rate, _tempo, _scanning, _rateFromClock) = (1, 1, false, false);
+            _clockReadAt = null; // A new playback: the clock's last reading says nothing about it.
         }
 
-        // While the player's clock shows a scan, reported positions jump; the clock ends the scan.
-        if (report.IsPositionReported && !_scanning)
+        // While the player's clock shows a scan, reported positions jump; the clock ends the scan. While it is read, its
+        // readings alone move the range.
+        var clockInCharge = _clockReadAt is { } readAt && at - readAt <= ClockPrecedence;
+        if (report.IsPositionReported && !_scanning && !clockInCharge)
         {
             // Reports arrive in order; one that is older than the range still describes a playing position later on.
             var position = report.Position;
@@ -174,6 +186,7 @@ internal sealed class PositionTracker
         var at = reading.At > _at ? reading.At : _at;
         var before = Estimate(at);
         MoveTo(at);
+        _clockReadAt = at;
 
         if (!_rateFromClock)
         {
