@@ -231,7 +231,8 @@ internal sealed class PositionTracker
     {
         // 0 is not taken as truncated: every client reports the very start as 0.
         var truncated = report.Position > TimeSpan.Zero && report.Position.Ticks % TimeSpan.TicksPerSecond == 0;
-        var precision = report.IsStart ? StartUncertainty
+        var precision = report.IsStart
+            ? StartUncertainty
             : (truncated ? TruncatedPrecision : MaxReportAge) + ReportTolerance;
         return new RatePoint(report.Position, report.ReportedAt, precision, truncated ? TruncatedRateWindow : RateWindow, ReportRateStep);
     }
