@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.9.1](https://github.com/mike-zaz/JellyfinHyperionGrabber/compare/v0.9.0...v0.9.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* keep Kodi's clock in charge of the timing after pause and resume ([#80](https://github.com/mike-zaz/JellyfinHyperionGrabber/issues/80)) ([403a9ee](https://github.com/mike-zaz/JellyfinHyperionGrabber/commit/403a9ee3024913b391c1fdc9c8b876fe1a1b17bf))
+* show the plugin's picture in Jellyfin's catalog ([#74](https://github.com/mike-zaz/JellyfinHyperionGrabber/issues/74)) ([e4a3254](https://github.com/mike-zaz/JellyfinHyperionGrabber/commit/e4a32540b18c77f43e3188019b1243d6798f190f))
+
+
+### Documentation
+
+* bump mkdocs-material from 9.8.0 to 9.8.2 in /docs ([#78](https://github.com/mike-zaz/JellyfinHyperionGrabber/issues/78)) ([cddbd30](https://github.com/mike-zaz/JellyfinHyperionGrabber/commit/cddbd30363bd3d23681b7ed55ea07fe17c7244fd))
+
+
+### Dependencies
+
+* Bump the analyzers group with 1 update ([#76](https://github.com/mike-zaz/JellyfinHyperionGrabber/issues/76)) ([ededb29](https://github.com/mike-zaz/JellyfinHyperionGrabber/commit/ededb2996d8597a5dabd0975d76ccbcd7e4a575e))
+* Bump the testing group with 4 updates ([#79](https://github.com/mike-zaz/JellyfinHyperionGrabber/issues/79)) ([343355b](https://github.com/mike-zaz/JellyfinHyperionGrabber/commit/343355b8d57d843065c9b5a0e1449d8bab63f548))
+
 ## [0.9.0](https://github.com/mike-zaz/JellyfinHyperionGrabber/compare/v0.8.0...v0.9.0) (2026-11-07)
 
 
