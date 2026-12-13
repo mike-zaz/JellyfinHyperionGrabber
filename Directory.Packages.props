@@ -28,8 +28,8 @@
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
     <PackageVersion Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" />
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
-    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.Extensions.Diagnostics.Testing" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.1.0" />
+    <PackageVersion Include="Microsoft.Extensions.Diagnostics.Testing" Version="11.1.0" />
     <!-- Official FlatBuffers runtime: used ONLY by tests to independently verify our hand-written codec. -->
     <PackageVersion Include="Google.FlatBuffers" Version="25.2.10" />
   </ItemGroup>
