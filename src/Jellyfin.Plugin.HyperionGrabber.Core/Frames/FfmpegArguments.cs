@@ -33,7 +33,11 @@ internal static class FfmpegArguments
     {
         var width = options.OutputWidth.ToString(CultureInfo.InvariantCulture);
         var height = options.OutputHeight.ToString(CultureInfo.InvariantCulture);
-        var fps = "fps=" + options.FramesPerSecond.ToString(CultureInfo.InvariantCulture);
+
+        // start_time=0: frame n must show the start position + n / fps. Where FFmpeg cannot seek to the keyframe before the
+        // start position (MPEG-TS has no index), decoding begins at a later one; its first picture then fills the gap
+        // instead of counting as the start position, which would put every picture ahead by the gap.
+        var fps = "fps=" + options.FramesPerSecond.ToString(CultureInfo.InvariantCulture) + ":start_time=0";
         var device = string.IsNullOrWhiteSpace(options.HardwareDevice) ? null : options.HardwareDevice;
         var toneMap = options.IsToneMapped;
         if (acceleration == HardwareAcceleration.Qsv

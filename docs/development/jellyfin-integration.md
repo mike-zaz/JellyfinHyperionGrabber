@@ -127,10 +127,11 @@ the hardware. `FfmpegFrameSource` ([ADR 0007](adr/0007-ffmpeg-frame-source.md)) 
 | Rockchip RKMPP | `-hwaccel rkmpp -hwaccel_output_format drm_prime` | `scale_rkrga=w=W:h=H:format=nv12:afbc=0,hwdownload` |
 | V4L2 | — (CPU) | CPU |
 
-Every variant adds `-ss <start>` before `-i`, `-map 0:v:0 -an -sn -dn`, an `fps=<rate>` filter first and
-`format=rgb24`, and writes `-f rawvideo pipe:1`. W is 160 by default and H follows from the display aspect ratio
-(rounded to an even number). If FFmpeg exits with an error before the first frame, the source logs a warning and
-restarts on the CPU.
+Every variant adds `-ss <start>` before `-i`, `-map 0:v:0 -an -sn -dn`, an `fps=<rate>:start_time=0` filter first
+and `format=rgb24`, and writes `-f rawvideo pipe:1`. `start_time=0` keeps frame *n* at `start + n / rate` when FFmpeg can
+only start at a later keyframe, as in MPEG-TS files: the first picture fills the gap. W is 160 by default and H follows
+from the display aspect ratio (rounded to an even number). If FFmpeg exits with an error before the first frame, the
+source logs a warning and restarts on the CPU.
 
 For HDR video ([ADR 0012](adr/0012-hdr-tone-mapping.md)) the hardware scalers output `p010` instead of `nv12` /
 `yuv420p` (`hwdownload,format=p010`), CPU paths scale to `yuv420p10le`, and before `format=rgb24` come
