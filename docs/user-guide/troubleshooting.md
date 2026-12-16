@@ -149,7 +149,7 @@ The **Timing** line of the [status](configuration.md#status) says why:
 | --- | --- |
 | `Kodi at … is not reachable` | In Kodi turn on **Settings → Services → Control → Allow remote control from applications on other systems**. If it is on, check that the address is the Kodi device (not a reverse proxy or the Docker host) and that nothing blocks TCP port 9090. The plugin tries again every 30 s. |
 | `… waiting for its video player` | Kodi is connected but not playing a video yet; it switches to Kodi's clock with the first picture. |
-| `Kodi's clock shows … but the playback reports …` | Another Kodi answers at that address, or it plays something else. The plugin keeps using Jellyfin's reports. |
+| `Kodi's clock shows … but the playback reports …` | For a moment after starting a video this is normal: Kodi is still opening it. If it stays, another Kodi answers at that address, or it plays something else; the plugin keeps using Jellyfin's reports. |
 | `Kodi at … plays another item` | The Kodi at that address plays a different Jellyfin item. |
 | `The client's reports to Jellyfin` | Not a Kodi client, or **Read the position from Kodi** is off. |
 
