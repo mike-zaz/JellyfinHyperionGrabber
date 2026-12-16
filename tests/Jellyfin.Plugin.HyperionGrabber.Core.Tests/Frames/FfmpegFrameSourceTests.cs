@@ -78,6 +78,32 @@ public class FfmpegFrameSourceTests(FfmpegFixture ffmpeg) : IClassFixture<Ffmpeg
     }
 
     [Fact]
+    public async Task ReadFrameAsync_WhenFfmpegStartsAtALaterKeyframe_ShowsTheColorAtEachPositionFromThere()
+    {
+        // Keyframes at 0 and 2 s: the first picture after 1.2 s is the one at 2 s. It must not count as 1.2 s, or every
+        // picture after it comes 0.8 s too early (seconds, with the keyframe distances of real videos).
+        ffmpeg.SkipIfUnavailable();
+        var clip = await ffmpeg.GetTransportStreamClipAsync();
+        await using var source = Start(Options() with { InputPath = clip, StartPosition = TimeSpan.FromSeconds(1.2), FramesPerSecond = 10 });
+
+        var colors = 0;
+        while (await source.ReadFrameAsync(Ct) is { } frame)
+        {
+            using (frame)
+            {
+                // Away from the color changes, which are half a frame off at 10 of 25 fps.
+                if (frame.Position.TotalSeconds is (> 2.1 and < 2.9) or (> 3.1 and < 3.9))
+                {
+                    AssertColor(frame, FfmpegFixture.Colors[(int)frame.Position.TotalSeconds]);
+                    colors++;
+                }
+            }
+        }
+
+        Assert.InRange(colors, 14, 16);
+    }
+
+    [Fact]
     public async Task ReadFrameAsync_WhenEveryBufferIsHeld_StopsReadingAndFfmpegWaits()
     {
         ffmpeg.SkipIfUnavailable();
