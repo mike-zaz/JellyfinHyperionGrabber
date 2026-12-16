@@ -1,6 +1,7 @@
 # 0011: Read the playback position from Kodi over JSON-RPC
 
-**Status:** Accepted (2026-10-11); amended 2026-12-06 (see [Amendment](#amendment-2026-12-06-the-clock-stays-in-charge))
+**Status:** Accepted (2026-10-11); amended 2026-12-06 ([the clock stays in charge](#amendment-2026-12-06-the-clock-stays-in-charge))
+and 2026-12-16 ([a slow start is not another video](#amendment-2026-12-16-a-slow-start-is-not-another-video))
 
 ## Context
 
@@ -96,3 +97,26 @@ reconnect; the next report (about every 4 minutes) catches up, as without the cl
 `PositionTrackerTests.LateWholeSecondReport_WhileTheClockIsRead_DoesNotMoveTheEstimate` and the two next to it,
 `KodiClockTests.ConnectionLostAfterWorkingAWhile_ReconnectsAtOnce` and
 `ConnectionLostRightAfterConnecting_ReconnectsAfterTheRetryInterval`.
+
+## Amendment (2026-12-16): a slow start is not another video
+
+**Context.** Jellyfin for Kodi sends its start report, with the saved resume point, before Kodi shows a picture, and the
+estimate moves on from that report at once. When Kodi needed more than about 3 s to open the video (a NAS disk that had
+to spin up, a slow network), its clock was further behind the estimate than the agreement allowed. The readings were
+taken for another Kodi or another video and ignored, and the lights stayed that many seconds ahead of the picture until
+the next report that carries the player's position (pause, seek, or about 4 minutes later). Starting the video again
+helped, because by then the disk was running.
+
+**Decision.** A reading also counts as this playback's when:
+
+- Kodi's file names this Jellyfin item (add-on playback, `ClockReading.IsThisItem`): then wherever the clock is, except
+  at 0, which Kodi shows until it has opened the video.
+- Kodi's file names no item (direct paths) and the reading lies between the reported start position and the estimate, at
+  most 60 s behind it (`StreamingGrabSession.MaxStartDelay`). This holds only while the start report is the last word on
+  the position; any later report comes from the player, so the 2 s agreement applies again.
+
+**Consequences.** After a slow start the lights move to Kodi's position with its first reading. With direct paths,
+another Kodi behind the same address that plays a different video less than a minute behind would now be followed; that
+takes a reverse proxy or NAT and the same start position, and the next report that contradicts it does not correct it
+while the clock is read. Tests: `StreamingGrabSessionTests.KodiOpensTheVideoSlowly_TheLightsFollowItsClock` and the
+three after it.

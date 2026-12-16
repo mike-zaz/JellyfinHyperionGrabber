@@ -111,6 +111,18 @@ public sealed class KodiClockTests : IAsyncDisposable
         var clock = Start();
 
         await TestHelpers.WaitUntilAsync(() => clock.Latest is not null);
+        Assert.True(clock.Latest!.IsThisItem);
+    }
+
+    [Fact]
+    public async Task KodiPlaysAFileThatNamesNoItem_IsReadButNotTakenAsThisItem()
+    {
+        _server.File = "smb://nas/movies/Movie (2020)/Movie.mkv"; // Direct paths.
+
+        var clock = Start();
+
+        await TestHelpers.WaitUntilAsync(() => clock.Latest is not null);
+        Assert.False(clock.Latest!.IsThisItem);
     }
 
     [Fact]
