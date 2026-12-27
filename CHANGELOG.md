@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.9.2](https://github.com/mike-zaz/JellyfinHyperionGrabber/compare/v0.9.1...v0.9.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* follow Kodi's clock when Kodi opens the video slowly ([#83](https://github.com/mike-zaz/JellyfinHyperionGrabber/issues/83)) ([26775e4](https://github.com/mike-zaz/JellyfinHyperionGrabber/commit/26775e4dbf74b85f901d9e2c09adab09092c7353))
+* keep the lights in sync when decoding starts partway into a .ts file ([#84](https://github.com/mike-zaz/JellyfinHyperionGrabber/issues/84)) ([01b72c2](https://github.com/mike-zaz/JellyfinHyperionGrabber/commit/01b72c2dc80ab80576fef966332d37eb6767ec46))
+
+
+### Dependencies
+
+* Bump Microsoft.Extensions.Diagnostics.Testing and Microsoft.Extensions.TimeProvider.Testing ([#82](https://github.com/mike-zaz/JellyfinHyperionGrabber/issues/82)) ([af8c113](https://github.com/mike-zaz/JellyfinHyperionGrabber/commit/af8c113b6d92972507c89b610fea4d2bf136892f))
+* use a patched System.Text.Json in the net9.0 tests ([#85](https://github.com/mike-zaz/JellyfinHyperionGrabber/issues/85)) ([f2a36cd](https://github.com/mike-zaz/JellyfinHyperionGrabber/commit/f2a36cd2a6b42b7c815257cc579fca8bd2b32d32))
+
 ## [0.9.1](https://github.com/mike-zaz/JellyfinHyperionGrabber/compare/v0.9.0...v0.9.1) (2026-12-07)
 
 
