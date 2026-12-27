@@ -61,7 +61,7 @@ See [ADR 0004](adr/0004-core-library-boundary.md) for why.
 
 | Component | Responsibility |
 | --- | --- |
-| `KodiClock`, `KodiJsonRpcConnection`, `JsonObjectSplitter` | For Kodi clients: reads the position from Kodi over JSON-RPC (TCP 9090) every 2 s and on player notifications; readings go to the `PositionTracker` once they agree with the reports ([ADR 0011](adr/0011-kodi-clock.md)) |
+| `KodiClock`, `KodiJsonRpcConnection`, `JsonObjectSplitter` | For Kodi clients: reads the position from Kodi over JSON-RPC (TCP 9090) every 2 s and on player notifications; readings go to the `PositionTracker` once one belongs to this playback ([ADR 0011](adr/0011-kodi-clock.md)) |
 | `PositionTracker` | Estimates the playback position from reports of different precision: a range that every agreeing report narrows ([ADR 0009](adr/0009-position-tracking.md)) |
 | `PlaybackEvent`, `PlaybackState` | Host-independent playback report (start/progress/stop, session, device, user, item, media source, position, paused) and the state a session sees, time-stamped with `ReportedAt` |
 | `PlaybackTarget`, `PlaybackTargetKey` (M3) | A Hyperion server and priority with its own selected device ids; the key (host ignoring case, port, priority) identifies it ([ADR 0014](adr/0014-multiple-targets.md)) |
@@ -121,7 +121,9 @@ How a session behaves:
   playing up to 250 ms more, because web clients report the position of their last update); reports that agree narrow
   the range, one that contradicts it replaces it. While playing the range moves on with time and widens by 0.1 % for clock
   differences; the estimate is its middle ([ADR 0009](adr/0009-position-tracking.md)). Kodi's clock readings are
-  precise reports; within 5 s of one, reports only pause and resume the estimate ([ADR 0011](adr/0011-kodi-clock.md)).
+  precise reports; within 5 s of one, reports only pause and resume the estimate. The start report comes before the
+  picture, so a Kodi that opens the video slowly may be up to 60 s behind the estimate and is still followed
+  ([ADR 0011](adr/0011-kodi-clock.md)).
 - **Timing offset:** the configured light timing offset is added to the estimated position, so frames are decoded
   and sent earlier (or later); seek detection compares the reports without it.
 - **Keep-alive:** without a new frame for 500 ms (pause, end of video, slow decoder) the last frame is resent, so

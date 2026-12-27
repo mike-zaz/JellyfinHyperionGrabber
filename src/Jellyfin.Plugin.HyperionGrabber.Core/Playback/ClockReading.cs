@@ -12,4 +12,6 @@ namespace Jellyfin.Plugin.HyperionGrabber.Core.Playback;
 /// <param name="Uncertainty">How far the real position at <paramref name="At"/> may be from <paramref name="Position"/>.</param>
 /// <param name="Speed">The player's speed: 0 paused, 1 normal (Kodi also at another tempo), 2 or more fast forward,
 /// below 0 rewind.</param>
-internal sealed record ClockReading(TimeSpan Position, bool IsPaused, DateTimeOffset At, TimeSpan Uncertainty, double Speed = 1);
+/// <param name="IsThisItem">Whether the player said it plays this playback's item, so the position cannot be another
+/// video's; <see langword="false"/> when it did not tell.</param>
+internal sealed record ClockReading(TimeSpan Position, bool IsPaused, DateTimeOffset At, TimeSpan Uncertainty, double Speed = 1, bool IsThisItem = false);

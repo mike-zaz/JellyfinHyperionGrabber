@@ -17,6 +17,10 @@
     <PackageReference Include="Microsoft.Extensions.Diagnostics.Testing" />
   </ItemGroup>
 
+  <ItemGroup Condition="'$(TargetFramework)' == 'net9.0'">
+    <PackageReference Include="System.Text.Json" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\src\Jellyfin.Plugin.HyperionGrabber.Core\Jellyfin.Plugin.HyperionGrabber.Core.csproj" />
     <ProjectReference Include="..\Jellyfin.Plugin.HyperionGrabber.TestSupport\Jellyfin.Plugin.HyperionGrabber.TestSupport.csproj" />

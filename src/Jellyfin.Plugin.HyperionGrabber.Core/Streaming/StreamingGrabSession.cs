@@ -41,9 +41,9 @@ namespace Jellyfin.Plugin.HyperionGrabber.Core.Streaming;
 /// <see cref="StopDecodingAfter"/> without Hyperion, FFmpeg is stopped and only the connect attempts go on; once one
 /// succeeds, decoding starts again at the playback position.</para>
 /// <para>For a Kodi client (and unless turned off) a <see cref="KodiClock"/> reads the position from Kodi itself.
-/// Its readings go to the position tracker as precise reports once one agrees with the client's reports (within
-/// <see cref="ClockAgreement"/> plus the tracker's uncertainty), so another Kodi at the same address, or another
-/// video, never moves the lights. Without readings the client's reports are used as before.</para>
+/// Its readings go to the position tracker as precise reports once one belongs to this playback (<see cref="IsOfThisPlayback"/>),
+/// so another Kodi at the same address, or another video, never moves the lights. Without readings the client's reports
+/// are used as before.</para>
 /// <para>A decoding error stops the stream and releases Hyperion's priority; the session then idles until it is
 /// disposed.</para>
 /// </remarks>
@@ -76,6 +76,10 @@ internal sealed partial class StreamingGrabSession : IGrabSession
 
     /// <summary>How far a clock reading may be from the client's reports, beyond their uncertainty, to be trusted.</summary>
     internal static readonly TimeSpan ClockAgreement = TimeSpan.FromSeconds(2);
+
+    /// <summary>How long Kodi may take from its start report to the first picture (a disk that has to spin up, a slow
+    /// network): that far its clock may be behind the estimate, which moves on from the start report at once.</summary>
+    internal static readonly TimeSpan MaxStartDelay = TimeSpan.FromMinutes(1);
 
     /// <summary>How often the frame rate, position and decoder shown on the status panel are updated.</summary>
     internal static readonly TimeSpan StatusInterval = TimeSpan.FromSeconds(1);
@@ -119,6 +123,7 @@ internal sealed partial class StreamingGrabSession : IGrabSession
     private long _statusWindowSent;
     private ClockReading? _appliedReading;
     private bool _clockAgrees;
+    private TimeSpan? _startPosition; // From the start report, until the client reports a position of its player.
     private bool _clockDisagreementLogged;
     private PlaybackState _appliedState;
     private IHyperionConnection? _connection;
@@ -158,6 +163,7 @@ internal sealed partial class StreamingGrabSession : IGrabSession
         _state = state;
         _appliedState = state;
         _tracker = new PositionTracker(state);
+        _startPosition = state.IsStart ? state.Position : null;
         _positionTicks = Math.Max(state.Position.Ticks, 0);
         _uncertaintyTicks = _tracker.Uncertainty.Ticks;
     }
@@ -853,6 +859,11 @@ internal sealed partial class StreamingGrabSession : IGrabSession
         }
 
         _appliedState = state;
+        if (state.IsStart || state.IsPositionReported)
+        {
+            _startPosition = state.IsStart ? state.Position : null;
+        }
+
         var moved = _tracker.Apply(state);
         Interlocked.Exchange(ref _uncertaintyTicks, _tracker.Uncertainty.Ticks);
         Log.Report(_logger, state.Position, state.IsPositionReported, state.IsPaused, moved, _tracker.Uncertainty);
@@ -872,7 +883,7 @@ internal sealed partial class StreamingGrabSession : IGrabSession
         if (!_clockAgrees)
         {
             var reported = _tracker.Estimate(reading.At);
-            if ((reading.Position - reported).Duration() > _tracker.Uncertainty + ClockAgreement)
+            if (!IsOfThisPlayback(reading, reported))
             {
                 // Once per disagreement, not per reading: readings come every few seconds.
                 var note = string.Create(
@@ -890,12 +901,38 @@ internal sealed partial class StreamingGrabSession : IGrabSession
 
             _clockAgrees = true;
             Volatile.Write(ref _clockNote, null);
-            Log.ClockAgrees(_logger, reading.Position);
+            Log.ClockAgrees(_logger, reading.Position, reading.Position - reported);
         }
 
         var moved = _tracker.Apply(reading);
         Interlocked.Exchange(ref _uncertaintyTicks, _tracker.Uncertainty.Ticks);
         return moved.Duration() > SeekThreshold;
+    }
+
+    /// <summary>Checks whether a clock reading can be of this playback rather than of another Kodi or another video.</summary>
+    /// <param name="reading">The reading.</param>
+    /// <param name="reported">The position the client's reports give for the time of the reading.</param>
+    /// <returns><see langword="true"/> when the reading is close to the reports, when Kodi said it plays this item, or when
+    /// it is behind the start report's estimate by no more than <see cref="MaxStartDelay"/>.</returns>
+    private bool IsOfThisPlayback(ClockReading reading, TimeSpan reported)
+    {
+        var tolerance = _tracker.Uncertainty + ClockAgreement;
+        if ((reading.Position - reported).Duration() <= tolerance)
+        {
+            return true;
+        }
+
+        if (reading.IsThisItem)
+        {
+            return reading.Position > TimeSpan.Zero; // 0 until Kodi has opened the video, also when it resumes later on.
+        }
+
+        // Kodi's file does not name the item (direct paths). The start report comes before the picture and the estimate
+        // moves on from it, so a Kodi that opens the video slowly stays behind by that delay.
+        return _startPosition is { } start
+            && reading.Position >= start - tolerance
+            && reading.Position < reported
+            && reported - reading.Position <= MaxStartDelay;
     }
 
     /// <summary>Takes the newest decoded frame at or before <paramref name="position"/>, dropping older ones.</summary>
@@ -1073,8 +1110,8 @@ internal sealed partial class StreamingGrabSession : IGrabSession
         [LoggerMessage(EventId = 20, Level = LogLevel.Information, Message = "Hyperion is back: decoding again from {Position}")]
         public static partial void DecodingResumed(ILogger logger, TimeSpan position);
 
-        [LoggerMessage(EventId = 21, Level = LogLevel.Information, Message = "Kodi's clock agrees with the playback at {Position}; the timing uses it from now on")]
-        public static partial void ClockAgrees(ILogger logger, TimeSpan position);
+        [LoggerMessage(EventId = 21, Level = LogLevel.Information, Message = "Kodi's clock agrees with the playback at {Position}; the timing uses it from now on ({Correction} from the reports)")]
+        public static partial void ClockAgrees(ILogger logger, TimeSpan position, TimeSpan correction);
 
         [LoggerMessage(EventId = 22, Level = LogLevel.Information, Message = "Kodi's clock shows {Kodi} but the playback reports {Reported}; the timing uses the reports until they agree")]
         public static partial void ClockDisagrees(ILogger logger, TimeSpan kodi, TimeSpan reported);

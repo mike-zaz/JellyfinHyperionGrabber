@@ -218,6 +218,7 @@ internal sealed partial class KodiClock : IPlaybackClock
     private async Task<bool> FollowAsync(KodiJsonRpcConnection connection, CancellationToken token)
     {
         int? player = null;
+        var isThisItem = false;
         while (true)
         {
             if (Interlocked.Exchange(ref _playerChanged, 0) != 0)
@@ -227,7 +228,8 @@ internal sealed partial class KodiClock : IPlaybackClock
 
             if (player is null && await FindVideoPlayerAsync(connection, token).ConfigureAwait(false) is { } found)
             {
-                if (await PlaysOtherItemAsync(connection, found, token).ConfigureAwait(false))
+                var playing = await GetPlayingItemAsync(connection, found, token).ConfigureAwait(false);
+                if (playing is not null && playing != _options.ItemId)
                 {
                     Volatile.Write(ref _latest, null);
                     SetDescription($"Kodi at {_options.Endpoint} plays another item; using Jellyfin's reports.");
@@ -236,9 +238,10 @@ internal sealed partial class KodiClock : IPlaybackClock
                 }
 
                 player = found;
+                isThisItem = playing is not null;
             }
 
-            var reading = player is { } id ? await ReadAsync(connection, id, token).ConfigureAwait(false) : null;
+            var reading = player is { } id ? await ReadAsync(connection, id, isThisItem, token).ConfigureAwait(false) : null;
             if (reading is null)
             {
                 player = null;
@@ -274,7 +277,8 @@ internal sealed partial class KodiClock : IPlaybackClock
         return null;
     }
 
-    private async Task<bool> PlaysOtherItemAsync(KodiJsonRpcConnection connection, int player, CancellationToken token)
+    /// <returns>The Jellyfin item Kodi plays, or <see langword="null"/> when its file does not name one.</returns>
+    private async Task<Guid?> GetPlayingItemAsync(KodiJsonRpcConnection connection, int player, CancellationToken token)
     {
         JsonElement result;
         try
@@ -296,14 +300,14 @@ internal sealed partial class KodiClock : IPlaybackClock
         }
         catch (KodiErrorException)
         {
-            return false; // The player just stopped; the next reading finds out.
+            return null; // The player just stopped; the next reading finds out.
         }
 
         var file = TryGetProperty(result, "item") is { } item ? TryGetString(item, "file") : null;
-        return ItemIdInFile(file) is { } playing && playing != _options.ItemId;
+        return ItemIdInFile(file);
     }
 
-    private async Task<ClockReading?> ReadAsync(KodiJsonRpcConnection connection, int player, CancellationToken token)
+    private async Task<ClockReading?> ReadAsync(KodiJsonRpcConnection connection, int player, bool isThisItem, CancellationToken token)
     {
         var sent = _timeProvider.GetUtcNow();
         JsonElement result;
@@ -346,7 +350,7 @@ internal sealed partial class KodiClock : IPlaybackClock
             TryGetInt32(time, "seconds") ?? 0,
             TryGetInt32(time, "milliseconds") ?? 0);
         var halfRoundTrip = (received - sent) / 2;
-        return new ClockReading(position, speed == 0, sent + halfRoundTrip, halfRoundTrip + ReadingTolerance, speed);
+        return new ClockReading(position, speed == 0, sent + halfRoundTrip, halfRoundTrip + ReadingTolerance, speed, isThisItem);
     }
 
     private async Task WaitForNextReadingAsync(CancellationToken token)

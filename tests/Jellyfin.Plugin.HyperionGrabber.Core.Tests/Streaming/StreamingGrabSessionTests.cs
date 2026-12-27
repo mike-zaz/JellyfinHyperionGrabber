@@ -1121,6 +1121,66 @@ public sealed class StreamingGrabSessionTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task KodiOpensTheVideoSlowly_TheLightsFollowItsClock()
+    {
+        // The start report comes before the picture: a disk that has to spin up leaves Kodi seconds behind the estimate.
+        var session = await StartKodiAsync(TimeSpan.FromMinutes(10));
+        _clock.Latest = Reading(TimeSpan.Zero); // Kodi has not opened the video yet.
+        await AdvanceAsync(session, TimeSpan.FromSeconds(8));
+        Assert.Contains("using the reports", session.GetStatus().TimingSource, StringComparison.Ordinal);
+
+        _clock.Latest = Reading(TimeSpan.FromMinutes(10) + TimeSpan.FromMilliseconds(500));
+        await TickAsync(session);
+
+        Assert.Equal(TimeSpan.FromMinutes(10) + TimeSpan.FromMilliseconds(600), Source.Options.StartPosition);
+        Assert.Equal("Kodi's clock at 192.168.1.50:9090.", session.GetStatus().TimingSource);
+        AssertLogged(LogLevel.Information, "Kodi's clock agrees with the playback");
+    }
+
+    [Theory]
+    [InlineData(59, true)] // Behind the estimate by the time Kodi took to open the video.
+    [InlineData(70, false)] // Longer than that takes.
+    public async Task ClockBehindTheStartReport_AgreesWithinTheLongestStartDelay(int delaySeconds, bool agrees)
+    {
+        var session = await StartKodiAsync(TimeSpan.FromMinutes(10));
+        await AdvanceAsync(session, TimeSpan.FromSeconds(delaySeconds));
+
+        _clock.Latest = Reading(TimeSpan.FromMinutes(10));
+        await TickAsync(session);
+
+        Assert.Equal(agrees, session.GetStatus().TimingSource == _clock.Description);
+    }
+
+    [Fact]
+    public async Task ClockBehindAReportOfThePlayersPosition_IsIgnored()
+    {
+        // Only the start report comes before the picture; later ones carry the player's own position.
+        var session = await StartKodiAsync(TimeSpan.FromMinutes(10));
+        await AdvanceAsync(session, TimeSpan.FromSeconds(8));
+        session.Update(State(TimeSpan.FromMinutes(10) + TimeSpan.FromSeconds(8)));
+
+        _clock.Latest = Reading(TimeSpan.FromMinutes(10));
+        await TickAsync(session);
+
+        Assert.Contains("using the reports", session.GetStatus().TimingSource, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ClockOfThisItem_IsFollowedWhereverItIs_OnceKodiOpenedTheVideo()
+    {
+        var session = await StartKodiAsync(TimeSpan.FromMinutes(10));
+        _clock.Latest = Reading(TimeSpan.Zero) with { IsThisItem = true }; // Not opened yet.
+        await TickAsync(session);
+        Assert.Contains("using the reports", session.GetStatus().TimingSource, StringComparison.Ordinal);
+
+        _clock.Latest = Reading(TimeSpan.FromSeconds(5)) with { IsThisItem = true }; // Played from the beginning after all.
+        await TickAsync(session);
+
+        Assert.Equal(_clock.Description, session.GetStatus().TimingSource);
+        Assert.Equal(TimeSpan.FromSeconds(5) + Interval, Source.Options.StartPosition);
+    }
+
+    [Fact]
     public async Task ClockReadingAfterAgreeing_FollowsKodisSeek()
     {
         var session = await StartKodiAsync(TimeSpan.FromMinutes(10));
