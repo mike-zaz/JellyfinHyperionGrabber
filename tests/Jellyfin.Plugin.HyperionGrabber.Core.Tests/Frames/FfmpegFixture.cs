@@ -168,6 +168,27 @@ public sealed class FfmpegFixture : IAsyncLifetime
         return path;
     }
 
+    /// <summary>
+    /// Returns the clip as an MPEG transport stream with a keyframe only every 2 seconds. Without an index, FFmpeg starts
+    /// there at the next keyframe after the requested position.
+    /// </summary>
+    public async Task<string> GetTransportStreamClipAsync()
+    {
+        var path = Path.Join(_directory, "colors.ts");
+        if (!File.Exists(path))
+        {
+            var (exitCode, _) = await RunAsync(
+                FfmpegPath!,
+                [
+                    "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", ClipPath, "-c:v", "mpeg2video", "-q:v", "2", "-bf", "0",
+                    "-g", "50", "-sc_threshold", "1000000000", "-f", "mpegts", path,
+                ]);
+            Assert.True(exitCode == 0 && File.Exists(path), "Could not generate the transport stream clip.");
+        }
+
+        return path;
+    }
+
     /// <summary>Returns the first of the system's and Jellyfin's FFmpeg that has a filter, or <see langword="null"/>.</summary>
     public async Task<string?> FindFfmpegWithFilterAsync(string filter)
     {

@@ -34,7 +34,7 @@ public class FfmpegArgumentsTests
                 "-ss", "723.25",
                 "-i", "/media/movies/A Film (2024)/A Film.mkv",
                 "-map", "0:v:0", "-an", "-sn", "-dn",
-                "-vf", "fps=25,scale=160:90:flags=area,format=rgb24",
+                "-vf", "fps=25:start_time=0,scale=160:90:flags=area,format=rgb24",
                 "-pix_fmt", "rgb24", "-f", "rawvideo", "pipe:1",
             ],
             args);
@@ -73,18 +73,18 @@ public class FfmpegArgumentsTests
 
         var args = FfmpegArguments.Build(options, HardwareAcceleration.None, isWindows: false);
 
-        Assert.Equal("fps=30,scale=96:72:flags=area,format=rgb24", ValueAfter(args, "-vf"));
+        Assert.Equal("fps=30:start_time=0,scale=96:72:flags=area,format=rgb24", ValueAfter(args, "-vf"));
     }
 
     [Theory]
-    [InlineData(HardwareAcceleration.Nvenc, false, "-hwaccel cuda -hwaccel_output_format cuda", "fps=25,scale_cuda=160:90:format=yuv420p,hwdownload,format=yuv420p,format=rgb24")]
-    [InlineData(HardwareAcceleration.Vaapi, false, "-vaapi_device /dev/dri/renderD128 -hwaccel vaapi -hwaccel_output_format vaapi", "fps=25,scale_vaapi=w=160:h=90:format=nv12,hwdownload,format=nv12,format=rgb24")]
-    [InlineData(HardwareAcceleration.Qsv, false, "-init_hw_device vaapi=va:/dev/dri/renderD128 -init_hw_device qsv=qs@va -hwaccel qsv -hwaccel_output_format qsv", "fps=25,scale_qsv=w=160:h=90:format=nv12,hwdownload,format=nv12,format=rgb24")]
-    [InlineData(HardwareAcceleration.Qsv, true, "-hwaccel qsv -hwaccel_output_format qsv", "fps=25,scale_qsv=w=160:h=90:format=nv12,hwdownload,format=nv12,format=rgb24")]
-    [InlineData(HardwareAcceleration.Amf, true, "-hwaccel d3d11va", "fps=25,scale=160:90:flags=area,format=rgb24")]
-    [InlineData(HardwareAcceleration.Amf, false, "-vaapi_device /dev/dri/renderD128 -hwaccel vaapi -hwaccel_output_format vaapi", "fps=25,scale_vaapi=w=160:h=90:format=nv12,hwdownload,format=nv12,format=rgb24")]
-    [InlineData(HardwareAcceleration.VideoToolbox, false, "-hwaccel videotoolbox", "fps=25,scale=160:90:flags=area,format=rgb24")]
-    [InlineData(HardwareAcceleration.Rkmpp, false, "-hwaccel rkmpp -hwaccel_output_format drm_prime", "fps=25,scale_rkrga=w=160:h=90:format=nv12:afbc=0,hwdownload,format=nv12,format=rgb24")]
+    [InlineData(HardwareAcceleration.Nvenc, false, "-hwaccel cuda -hwaccel_output_format cuda", "fps=25:start_time=0,scale_cuda=160:90:format=yuv420p,hwdownload,format=yuv420p,format=rgb24")]
+    [InlineData(HardwareAcceleration.Vaapi, false, "-vaapi_device /dev/dri/renderD128 -hwaccel vaapi -hwaccel_output_format vaapi", "fps=25:start_time=0,scale_vaapi=w=160:h=90:format=nv12,hwdownload,format=nv12,format=rgb24")]
+    [InlineData(HardwareAcceleration.Qsv, false, "-init_hw_device vaapi=va:/dev/dri/renderD128 -init_hw_device qsv=qs@va -hwaccel qsv -hwaccel_output_format qsv", "fps=25:start_time=0,scale_qsv=w=160:h=90:format=nv12,hwdownload,format=nv12,format=rgb24")]
+    [InlineData(HardwareAcceleration.Qsv, true, "-hwaccel qsv -hwaccel_output_format qsv", "fps=25:start_time=0,scale_qsv=w=160:h=90:format=nv12,hwdownload,format=nv12,format=rgb24")]
+    [InlineData(HardwareAcceleration.Amf, true, "-hwaccel d3d11va", "fps=25:start_time=0,scale=160:90:flags=area,format=rgb24")]
+    [InlineData(HardwareAcceleration.Amf, false, "-vaapi_device /dev/dri/renderD128 -hwaccel vaapi -hwaccel_output_format vaapi", "fps=25:start_time=0,scale_vaapi=w=160:h=90:format=nv12,hwdownload,format=nv12,format=rgb24")]
+    [InlineData(HardwareAcceleration.VideoToolbox, false, "-hwaccel videotoolbox", "fps=25:start_time=0,scale=160:90:flags=area,format=rgb24")]
+    [InlineData(HardwareAcceleration.Rkmpp, false, "-hwaccel rkmpp -hwaccel_output_format drm_prime", "fps=25:start_time=0,scale_rkrga=w=160:h=90:format=nv12:afbc=0,hwdownload,format=nv12,format=rgb24")]
     public void Build_Hardware_DecodesAndScalesOnTheDevice(HardwareAcceleration acceleration, bool isWindows, string inputArguments, string filter)
     {
         var options = Options with { HardwareAcceleration = acceleration, HardwareDevice = "/dev/dri/renderD128" };
@@ -103,7 +103,7 @@ public class FfmpegArgumentsTests
 
         var args = FfmpegArguments.Build(options, HardwareAcceleration.None, isWindows: false);
 
-        Assert.Equal($"fps=25,scale=160:90:flags=area,format=yuv420p10le,{PqTags},{Tonemapx},format=rgb24", ValueAfter(args, "-vf"));
+        Assert.Equal($"fps=25:start_time=0,scale=160:90:flags=area,format=yuv420p10le,{PqTags},{Tonemapx},format=rgb24", ValueAfter(args, "-vf"));
     }
 
     [Fact]
@@ -113,18 +113,18 @@ public class FfmpegArgumentsTests
 
         var args = FfmpegArguments.Build(options, HardwareAcceleration.None, isWindows: false);
 
-        Assert.Equal($"fps=25,scale=160:90:flags=area,format=yuv420p10le,{HlgTags},{Zscale},format=rgb24", ValueAfter(args, "-vf"));
+        Assert.Equal($"fps=25:start_time=0,scale=160:90:flags=area,format=yuv420p10le,{HlgTags},{Zscale},format=rgb24", ValueAfter(args, "-vf"));
     }
 
     [Theory]
-    [InlineData(HardwareAcceleration.Nvenc, false, "fps=25,scale_cuda=160:90:format=p010,hwdownload,format=p010")]
-    [InlineData(HardwareAcceleration.Vaapi, false, "fps=25,scale_vaapi=w=160:h=90:format=p010,hwdownload,format=p010")]
-    [InlineData(HardwareAcceleration.Qsv, false, "fps=25,scale_qsv=w=160:h=90:format=p010,hwdownload,format=p010")]
-    [InlineData(HardwareAcceleration.Qsv, true, "fps=25,scale_qsv=w=160:h=90:format=p010,hwdownload,format=p010")]
-    [InlineData(HardwareAcceleration.Amf, false, "fps=25,scale_vaapi=w=160:h=90:format=p010,hwdownload,format=p010")]
-    [InlineData(HardwareAcceleration.Rkmpp, false, "fps=25,scale_rkrga=w=160:h=90:format=p010:afbc=0,hwdownload,format=p010")]
-    [InlineData(HardwareAcceleration.Amf, true, "fps=25,scale=160:90:flags=area,format=yuv420p10le")]
-    [InlineData(HardwareAcceleration.VideoToolbox, false, "fps=25,scale=160:90:flags=area,format=yuv420p10le")]
+    [InlineData(HardwareAcceleration.Nvenc, false, "fps=25:start_time=0,scale_cuda=160:90:format=p010,hwdownload,format=p010")]
+    [InlineData(HardwareAcceleration.Vaapi, false, "fps=25:start_time=0,scale_vaapi=w=160:h=90:format=p010,hwdownload,format=p010")]
+    [InlineData(HardwareAcceleration.Qsv, false, "fps=25:start_time=0,scale_qsv=w=160:h=90:format=p010,hwdownload,format=p010")]
+    [InlineData(HardwareAcceleration.Qsv, true, "fps=25:start_time=0,scale_qsv=w=160:h=90:format=p010,hwdownload,format=p010")]
+    [InlineData(HardwareAcceleration.Amf, false, "fps=25:start_time=0,scale_vaapi=w=160:h=90:format=p010,hwdownload,format=p010")]
+    [InlineData(HardwareAcceleration.Rkmpp, false, "fps=25:start_time=0,scale_rkrga=w=160:h=90:format=p010:afbc=0,hwdownload,format=p010")]
+    [InlineData(HardwareAcceleration.Amf, true, "fps=25:start_time=0,scale=160:90:flags=area,format=yuv420p10le")]
+    [InlineData(HardwareAcceleration.VideoToolbox, false, "fps=25:start_time=0,scale=160:90:flags=area,format=yuv420p10le")]
     public void Build_HdrOnHardware_KeepsTenBitsThroughTheScalerAndTonemapsAfterTheDownload(HardwareAcceleration acceleration, bool isWindows, string scaling)
     {
         var options = Options with
@@ -160,7 +160,7 @@ public class FfmpegArgumentsTests
 
         var args = FfmpegArguments.Build(options, HardwareAcceleration.None, isWindows: false);
 
-        Assert.Equal("fps=25,scale=160:90:flags=area,format=rgb24", ValueAfter(args, "-vf"));
+        Assert.Equal("fps=25:start_time=0,scale=160:90:flags=area,format=rgb24", ValueAfter(args, "-vf"));
     }
 
     [Fact]
@@ -171,12 +171,12 @@ public class FfmpegArgumentsTests
         var args = FfmpegArguments.Build(options, HardwareAcceleration.None, isWindows: false);
 
         // format=yuv420p makes tonemapx take planar 10-bit input, which its Dolby Vision reshaping needs.
-        Assert.Equal($"fps=25,scale=160:90:flags=area,format=yuv420p10le,{PqTags},{Tonemapx},format=rgb24", ValueAfter(args, "-vf"));
+        Assert.Equal($"fps=25:start_time=0,scale=160:90:flags=area,format=yuv420p10le,{PqTags},{Tonemapx},format=rgb24", ValueAfter(args, "-vf"));
     }
 
     [Theory]
-    [InlineData(false, "-vaapi_device /dev/dri/renderD128 -hwaccel vaapi -hwaccel_output_format vaapi", "fps=25,scale_vaapi=w=160:h=90:format=p010,hwdownload,format=p010")]
-    [InlineData(true, "-hwaccel d3d11va", "fps=25,scale=160:90:flags=area,format=yuv420p10le")]
+    [InlineData(false, "-vaapi_device /dev/dri/renderD128 -hwaccel vaapi -hwaccel_output_format vaapi", "fps=25:start_time=0,scale_vaapi=w=160:h=90:format=p010,hwdownload,format=p010")]
+    [InlineData(true, "-hwaccel d3d11va", "fps=25:start_time=0,scale=160:90:flags=area,format=yuv420p10le")]
     public void Build_DolbyVisionOnQuickSync_DecodesWithTheSystemDecoderThatKeepsTheRpu(bool isWindows, string inputArguments, string scaling)
     {
         var options = Options with

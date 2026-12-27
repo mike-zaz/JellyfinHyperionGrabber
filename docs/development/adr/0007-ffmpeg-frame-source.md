@@ -24,7 +24,8 @@ Run Jellyfin's FFmpeg (`IMediaEncoder.EncoderPath`) as a child process per playb
   `scale_vaapi`, RKMPP `scale_rkrga`; D3D11VA / VideoToolbox decode with CPU scaling), only for codecs the
   administrator enabled for hardware decoding. If FFmpeg fails before the first frame, restart once on the CPU.
 - Scale to about 160 px wide keeping the aspect ratio, `fps` filter for a constant frame rate, `rgb24` rawvideo to
-  `pipe:1`. Frame *n* then shows `start + n / fps`.
+  `pipe:1`. Frame *n* then shows `start + n / fps`, also when FFmpeg can only start at a later keyframe (MPEG-TS files
+  have no index): `start_time=0` fills the gap with the first picture.
 - Read frames into a **fixed pool** of buffers (default 3). The reader only reads FFmpeg's stdout while a buffer is
   free, so a slow or paused consumer fills the pipe and blocks FFmpeg: no unbounded decoding ahead.
 - The process is always killed (whole tree) and awaited on end of stream, error and disposal; stderr is drained
