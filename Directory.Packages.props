@@ -31,8 +31,8 @@
          CodeCoverage asks for a patched version. -->
     <PackageVersion Include="System.Text.Json" Version="10.0.16" />
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
-    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.Extensions.Diagnostics.Testing" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.1.0" />
+    <PackageVersion Include="Microsoft.Extensions.Diagnostics.Testing" Version="11.1.0" />
     <!-- Official FlatBuffers runtime: used ONLY by tests to independently verify our hand-written codec. -->
     <PackageVersion Include="Google.FlatBuffers" Version="25.2.10" />
   </ItemGroup>
